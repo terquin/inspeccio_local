@@ -1062,11 +1062,11 @@ function openToolsPanel() {
     document.getElementById('custom-start-num').value = getNextPointNumber();
     
     renderAdminCustomFields();
+    renderColorConfig();
 
     backdrop.classList.remove('hidden');
     setTimeout(() => toolsPanel.classList.remove('translate-y-full'), 10);
 }
-
 function updateLayerName(val) {
     const v = val.trim().replace(/[^a-z0-9_\-]/gi, '_') || 'inspeccio';
     layerName = v;
@@ -1476,8 +1476,6 @@ function locateUser() {
 }
 
     // ── COLORS DELS PUNTS CONFIGURABLES ──────────────────────────
-    renderAdminCustomFields();
-    renderColorConfig();
 const DEFAULT_COLOR_CFG = {
     field: 'Estat',
     colors: {
@@ -2037,10 +2035,7 @@ async function exportHtmlReport() {
         const utm = wgs84ToUtm31(f.geometry.coordinates[0], f.geometry.coordinates[1]);
         const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${f.geometry.coordinates[1]},${f.geometry.coordinates[0]}`;
         const borderColor = getPointColor(props);
-            ? '#ef4444'
-            : (props.revisat
-                ? '#3b82f6'
-                : ({ 'Bo': '#22c55e', 'Regular': '#f59e0b', 'Dolent': '#ef4444' }[estat] || '#9ca3af'));
+
 
         let fieldsHtml = '';
         customFields.forEach(cf => {
