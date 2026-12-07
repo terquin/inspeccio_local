@@ -1476,6 +1476,8 @@ function locateUser() {
 }
 
     // ── COLORS DELS PUNTS CONFIGURABLES ──────────────────────────
+    renderAdminCustomFields();
+    renderColorConfig();
 const DEFAULT_COLOR_CFG = {
     field: 'Estat',
     colors: {
@@ -1637,15 +1639,13 @@ function bindPopupPhotoLoader(m, keys) {
         }
     });
 }
+
 function upsertMarker(f) {
     // Si el seu grup està marcat com a "Amagar", no es dibuixa (les dades es mantenen)
     if (colorCfg.hidden[getPointKey(f.properties)]) {
         removeMarkerFromMap(f.id);
         return;
     }
-    const { icon, html, keys } = buildMarkerParts(f);
-    // ... la resta igual
-function upsertMarker(f) {
     const { icon, html, keys } = buildMarkerParts(f);
     const latlng = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
 
@@ -1894,7 +1894,6 @@ function buildGeoJSONExport(features) {
             version: 1,
             layer_name: layerName,
             custom_start_num: parseInt(localStorage.getItem('custom_start_num')) || 1,
-            custom_fields: JSON.parse(JSON.stringify(customFields))
             custom_fields: JSON.parse(JSON.stringify(customFields)),
             color_cfg: JSON.parse(JSON.stringify(colorCfg))
         },
@@ -2037,10 +2036,7 @@ async function exportHtmlReport() {
         const props = f.properties;
         const utm = wgs84ToUtm31(f.geometry.coordinates[0], f.geometry.coordinates[1]);
         const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${f.geometry.coordinates[1]},${f.geometry.coordinates[0]}`;
-
-        let estat = props['Estat'] || props.estat || '';
-        const observacions = (props['GA_OBSERVACIONS'] || '').toString().trim();
-        let borderColor = observacions !== ''
+        const borderColor = getPointColor(props);
             ? '#ef4444'
             : (props.revisat
                 ? '#3b82f6'
