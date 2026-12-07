@@ -1790,7 +1790,6 @@ function buildGeoJSONExport(features) {
     return {
         type: 'FeatureCollection',
         crs: { type: 'name', properties: { name: 'EPSG:25831' } },
-        // Configuració de l'app (QGIS la ignora, només la llegeix aquesta app)
         app_config: {
             version: 1,
             layer_name: layerName,
@@ -2469,23 +2468,14 @@ function importChecklistResults(event) {
     event.target.value = '';
 }
 
-    // ── RESTAURAR CONFIGURACIÓ DEL FITXER IMPORTAT ───────────────
+// ── RESTAURAR CONFIGURACIÓ DEL FITXER IMPORTAT ───────────────
 function applyAppConfig(data) {
     const cfg = data && data.app_config;
     if (!cfg || !Array.isArray(cfg.custom_fields) || cfg.custom_fields.length === 0) return false;
 
-    // Si ja tens exactament els mateixos camps, no cal fer res
-    const same = JSON.stringify(cfg.custom_fields) === JSON.stringify(customFields);
-    if (!same) {
-        const ok = confirm(
-            "Aquest fitxer porta la configuració dels camps:\n\n" +
-            cfg.custom_fields.map(c => '• ' + c.label).join('\n') +
-            "\n\nVols substituir els camps actuals per aquests?"
-        );
-        if (!ok) return false;
-        customFields = cfg.custom_fields;
-        localStorage.setItem('custom_fields', JSON.stringify(customFields));
-    }
+    // Substitueix TOTS els camps pels del fitxer
+    customFields = JSON.parse(JSON.stringify(cfg.custom_fields));
+    localStorage.setItem('custom_fields', JSON.stringify(customFields));
 
     if (cfg.layer_name) {
         layerName = cfg.layer_name;
@@ -2498,7 +2488,7 @@ function applyAppConfig(data) {
     }
 
     renderAdminCustomFields();
-    showNotification('✅ Configuració de camps restaurada');
+    showNotification('✅ Camps de la capa carregats');
     return true;
 }
     
@@ -2566,7 +2556,7 @@ async function importData(event) {
             const data = JSON.parse(geojsonText);
             if (data.type !== 'FeatureCollection' || !data.features) throw new Error('Format GeoJSON invàlid');
             applyAppConfig(data);
-            detectAndAdaptFields(data.features);
+            if (!applyAppConfig(data)) detectAndAdaptFields(data.features);
             
             let importedCount = 0;
             let fotosCount = 0;
@@ -2668,7 +2658,7 @@ async function importData(event) {
                 const data = JSON.parse(e.target.result);
                 if (data.type !== 'FeatureCollection' || !data.features) throw new Error('No és un GeoJSON vàlid');
                 applyAppConfig(data);
-                detectAndAdaptFields(data.features);
+                if (!applyAppConfig(data)) detectAndAdaptFields(data.features);
                 
                 let importedCount = 0;
                 let fotosCount = 0;
