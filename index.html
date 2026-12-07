@@ -111,7 +111,9 @@
 <div id="backdrop" class="fixed inset-0 bg-black/40 z-[500] hidden" onclick="closeAllPanels()"></div>
 
 <div id="form-panel" class="fixed inset-x-0 bottom-0 z-[600] bg-white rounded-t-3xl shadow-2xl transform translate-y-full transition-transform duration-300 max-h-[92vh] flex flex-col">
-    <div class="p-5 border-b flex justify-between items-center sticky top-0 bg-white rounded-t-3xl z-10">
+
+    <!-- CAPÇALERA (fixa) -->
+    <div class="p-5 border-b flex justify-between items-center bg-white rounded-t-3xl shrink-0">
         <h1 class="text-xl font-bold text-gray-800 flex items-center gap-2">
             <i data-lucide="map-pin" class="text-red-500"></i> <span id="form-title-text">Nou Punt</span>
         </h1>
@@ -125,17 +127,21 @@
             </button>
         </div>
     </div>
-    <div class="p-5 overflow-y-auto flex flex-col gap-4">
-        
-        <div class="flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200">
+
+    <!-- REVISAT (fix a dalt) -->
+    <div class="px-5 py-2 border-b bg-white shrink-0">
+        <div class="flex items-center gap-3 bg-gray-50 p-2 rounded-xl border border-gray-200">
             <input type="checkbox" id="revisat" class="w-6 h-6 text-blue-600 border-gray-300 rounded focus:ring-blue-500 cursor-pointer">
             <label for="revisat" class="font-bold text-gray-700 cursor-pointer">Marcar com a REVISAT</label>
         </div>
+    </div>
 
+    <!-- CAMPS (amb scroll) -->
+    <div class="p-5 overflow-y-auto flex flex-col gap-4 flex-1 min-h-0">
         <div class="bg-blue-50 p-3 rounded-lg text-xs text-blue-700" id="form-info-gps">
             <i data-lucide="info" class="inline w-4 h-4"></i> Si no tens GPS, tanca i toca el mapa per situar-te.
         </div>
-        
+
         <div class="bg-gray-50 p-3 rounded-lg text-sm text-gray-600 font-mono flex justify-between items-center">
             <div><strong>X:</strong> <span id="lat-display">Buscant...</span></div>
             <div><strong>Y:</strong> <span id="lon-display">Buscant...</span></div>
@@ -143,49 +149,47 @@
         </div>
 
         <div id="dynamic-fields-container" class="flex flex-col gap-4"></div>
-        
-        <div class="flex flex-col gap-1">
-            <label class="font-semibold text-gray-700 text-sm">
-                Fotografies
-                <span class="text-gray-400 font-normal text-xs" id="edit-photo-info"></span>
-                <span class="text-gray-400 font-normal text-xs ml-1">(comprimides automàticament)</span>
-            </label>
-            <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-xs text-amber-800">
-                <i data-lucide="image" class="w-3 h-3 shrink-0"></i>
-                <label for="quality-select" class="font-semibold shrink-0">Qualitat:</label>
-               <select id="quality-select" class="bg-transparent outline-none font-medium text-amber-900 flex-1">
-                 <option value="0.3">Mínima (~80 KB)</option>
-                 <option value="0.5">Lleugera (~150 KB)</option>
-                 <option value="0.7" selected>Normal (~300 KB)</option>
-                 <option value="0.85">Alta (~600 KB)</option>
-                 <option value="1.0">Màxima (sense pèrdua)</option>
-               </select> 
-                <span id="quality-size-hint" class="text-amber-600 shrink-0">~300 KB</span>
-            </div>
-            <div class="flex gap-2 mt-1">
-                <button type="button" onclick="openCameraModal()" class="flex-1 border-2 border-dashed border-blue-300 bg-blue-50 text-blue-700 font-semibold py-3 px-2 rounded-lg flex flex-col items-center justify-center gap-1 hover:bg-blue-100 transition">
-                    <i data-lucide="camera" class="w-6 h-6"></i>
-                    <span class="text-sm">Fer Foto</span>
-                </button>
-                <div class="flex-1 flex flex-col gap-1">
-                    <button type="button" onclick="openGalleryMap()"
-                        class="w-full border-2 border-dashed border-purple-300 bg-purple-50 text-purple-700 font-semibold py-2 px-2 rounded-lg flex items-center justify-center gap-2 hover:bg-purple-100 transition">
-                        <i data-lucide="map-pin" class="w-4 h-4"></i>
-                        <span class="text-sm">Galeria amb mapa</span>
-                    </button>
-                    <label class="w-full border-2 border-dashed border-purple-200 bg-purple-50 text-purple-500 font-semibold py-2 px-2 rounded-lg flex items-center justify-center gap-2 cursor-pointer hover:bg-purple-100 transition">
-                        <i data-lucide="image" class="w-4 h-4"></i>
-                        <span class="text-sm">Galeria directa</span>
-                        <input type="file" accept="image/*" multiple class="hidden" onchange="handlePhoto(event)" onclick="suspendMap()">
-                    </label>
-                </div>
-                <input type="file" id="gallery-folder-input" accept="image/*" multiple class="hidden" onchange="onGalleryFolderSelected(event)">
-            </div>
-            <div id="photo-status" class="text-center text-xs text-gray-500 font-medium mt-1">Sense fotos noves</div>
-            <div id="photo-preview-container" class="hidden mt-2 grid grid-cols-2 gap-2"></div>
+
+        <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-xs text-amber-800">
+            <i data-lucide="image" class="w-3 h-3 shrink-0"></i>
+            <label for="quality-select" class="font-semibold shrink-0">Qualitat fotos:</label>
+            <select id="quality-select" class="bg-transparent outline-none font-medium text-amber-900 flex-1">
+                <option value="0.3">Mínima (~80 KB)</option>
+                <option value="0.5">Lleugera (~150 KB)</option>
+                <option value="0.7" selected>Normal (~300 KB)</option>
+                <option value="0.85">Alta (~600 KB)</option>
+                <option value="1.0">Màxima (sense pèrdua)</option>
+            </select>
+            <span id="quality-size-hint" class="text-amber-600 shrink-0">~300 KB</span>
         </div>
 
-        <button onclick="savePoint()" class="w-full bg-blue-600 text-white py-4 mt-2 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-blue-700 transition shadow-md">
+        <div id="photo-preview-container" class="hidden grid grid-cols-2 gap-2"></div>
+    </div>
+
+    <!-- FOTOS + GUARDAR (fix a baix) -->
+    <div class="px-5 pt-3 pb-4 border-t bg-white flex flex-col gap-2 shrink-0">
+        <div class="text-sm font-semibold text-gray-700">
+            Fotografies <span class="text-gray-400 font-normal text-xs" id="edit-photo-info"></span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="openCameraModal()" class="border-2 border-dashed border-blue-300 bg-blue-50 text-blue-700 font-semibold py-2 px-1 rounded-lg flex flex-col items-center justify-center gap-0.5 hover:bg-blue-100 transition">
+                <i data-lucide="camera" class="w-5 h-5"></i>
+                <span class="text-xs">Fer Foto</span>
+            </button>
+            <button type="button" onclick="openGalleryMap()" class="border-2 border-dashed border-purple-300 bg-purple-50 text-purple-700 font-semibold py-2 px-1 rounded-lg flex flex-col items-center justify-center gap-0.5 hover:bg-purple-100 transition">
+                <i data-lucide="map-pin" class="w-5 h-5"></i>
+                <span class="text-xs">Galeria + mapa</span>
+            </button>
+            <label class="border-2 border-dashed border-purple-200 bg-purple-50 text-purple-500 font-semibold py-2 px-1 rounded-lg flex flex-col items-center justify-center gap-0.5 cursor-pointer hover:bg-purple-100 transition">
+                <i data-lucide="image" class="w-5 h-5"></i>
+                <span class="text-xs">Galeria directa</span>
+                <input type="file" accept="image/*" multiple class="hidden" onchange="handlePhoto(event)" onclick="suspendMap()">
+            </label>
+            <input type="file" id="gallery-folder-input" accept="image/*" multiple class="hidden" onchange="onGalleryFolderSelected(event)">
+        </div>
+        <div id="photo-status" class="text-center text-xs text-gray-500 font-medium">Sense fotos noves</div>
+
+        <button onclick="savePoint()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-blue-700 transition shadow-md">
             <i data-lucide="save"></i> <span id="btn-save-text">Guardar Punt al Mapa</span>
         </button>
     </div>
@@ -268,7 +272,17 @@
         <button onclick="cleanCache()" class="w-full bg-orange-50 text-orange-600 py-3 rounded-lg font-semibold flex items-center justify-center gap-2 border border-orange-200 mt-2">
             <i data-lucide="cpu"></i> Netejar memòria cau (Caché)
         </button>
-
+        <div class="h-px bg-gray-100 my-2"></div>
+<div class="bg-amber-50 border border-amber-200 rounded-lg p-3 shadow-sm">
+    <h3 class="font-bold text-amber-800 text-sm mb-2">🎨 Colors dels punts</h3>
+    <div class="flex items-center gap-2 mb-3">
+        <label class="text-xs font-semibold text-amber-800 shrink-0">Color segons el camp:</label>
+        <select id="color-field-select" onchange="changeColorField(this.value)"
+            class="flex-1 border border-gray-300 rounded-md p-1.5 text-sm bg-white outline-none"></select>
+    </div>
+    <div id="color-cfg-list" class="flex flex-col gap-2"></div>
+    <button onclick="resetColorCfg()" class="mt-3 text-xs text-amber-700 underline">Restaurar colors per defecte</button>
+</div>
         <div class="h-px bg-gray-100 my-2"></div>
         
         <button onclick="clearData()" class="w-full bg-red-50 text-red-600 py-3 rounded-lg font-semibold flex items-center justify-center gap-2 border border-red-200 mt-4">
@@ -1461,19 +1475,98 @@ function locateUser() {
     );
 }
 
+    // ── COLORS DELS PUNTS CONFIGURABLES ──────────────────────────
+const DEFAULT_COLOR_CFG = {
+    field: 'Estat',
+    colors: {
+        '__obs': '#ef4444', '__revisat': '#3b82f6', '__other': '#9ca3af',
+        'v:Bo': '#22c55e', 'v:Regular': '#f59e0b', 'v:Dolent': '#ef4444'
+    },
+    hidden: {}
+};
+
+function loadColorCfg() {
+    const def = JSON.parse(JSON.stringify(DEFAULT_COLOR_CFG));
+    try {
+        const s = JSON.parse(localStorage.getItem('color_cfg'));
+        if (s) { def.field = s.field || def.field; def.colors = s.colors || def.colors; def.hidden = s.hidden || {}; }
+    } catch (e) {}
+    return def;
+}
+let colorCfg = loadColorCfg();
+let _colorRows = [];
+
+function saveColorCfg() { localStorage.setItem('color_cfg', JSON.stringify(colorCfg)); }
+
+function getColorFieldValue(props) {
+    const label = colorCfg.field;
+    let v = props[label];
+    if (v === undefined || v === '') v = props[label.toLowerCase()];
+    return (v === undefined || v === null) ? '' : String(v).trim();
+}
+
+function getPointKey(props) {
+    if ((props['GA_OBSERVACIONS'] || '').toString().trim() !== '') return '__obs';
+    if (props.revisat) return '__revisat';
+    const v = getColorFieldValue(props);
+    return v !== '' ? 'v:' + v : '__other';
+}
+
+function getPointColor(props) {
+    const c = colorCfg.colors;
+    return c[getPointKey(props)] || c['__other'] || '#9ca3af';
+}
+
+function renderColorConfig() {
+    const list = document.getElementById('color-cfg-list');
+    const sel  = document.getElementById('color-field-select');
+    if (!list || !sel) return;
+
+    sel.innerHTML = customFields.map(cf =>
+        `<option value="${cf.label}" ${cf.label === colorCfg.field ? 'selected' : ''}>${cf.label}</option>`
+    ).join('');
+
+    // Valors possibles: opcions del desplegable + valors reals dels punts
+    const vals = new Set();
+    const cf = customFields.find(c => c.label === colorCfg.field);
+    if (cf && cf.type === 'select' && cf.options) {
+        cf.options.split(',').forEach(o => { if (o.trim()) vals.add(o.trim()); });
+    }
+    savedPoints.forEach(f => { const v = getColorFieldValue(f.properties); if (v) vals.add(v); });
+
+    _colorRows = [
+        ['__obs', 'Amb observacions'],
+        ['__revisat', 'Revisats'],
+        ...[...vals].map(v => ['v:' + v, v]),
+        ['__other', 'Altres / sense valor']
+    ];
+
+    list.innerHTML = _colorRows.map(([key, label], i) => `
+        <div class="flex items-center gap-2 bg-white border border-gray-200 rounded-md p-2">
+            <input type="color" value="${colorCfg.colors[key] || '#9ca3af'}"
+                   onchange="setColorCfg(${i}, this.value)" class="w-9 h-8 p-0 border-0 bg-transparent cursor-pointer">
+            <span class="flex-1 text-sm text-gray-700">${label}</span>
+            <label class="flex items-center gap-1 text-xs text-gray-500">
+                <input type="checkbox" ${colorCfg.hidden[key] ? 'checked' : ''}
+                       onchange="setHiddenCfg(${i}, this.checked)"> Amagar
+            </label>
+        </div>`).join('');
+}
+
+function setColorCfg(i, color)   { colorCfg.colors[_colorRows[i][0]] = color; saveColorCfg(); refreshMapMarkers(); }
+function setHiddenCfg(i, hidden) { colorCfg.hidden[_colorRows[i][0]] = hidden; saveColorCfg(); refreshMapMarkers(); }
+function changeColorField(label) { colorCfg.field = label; saveColorCfg(); renderColorConfig(); refreshMapMarkers(); }
+function resetColorCfg() {
+    colorCfg = JSON.parse(JSON.stringify(DEFAULT_COLOR_CFG));
+    saveColorCfg(); renderColorConfig(); refreshMapMarkers();
+}
 // ── MARCADORS AL MAPA (gestió incremental) ─────────────────────
 let markersById = {};
 
 function buildMarkerParts(f) {
     const props = f.properties;
 
-    let estat = props['Estat'] || props.estat || '';
-    const observacions = (props['GA_OBSERVACIONS'] || '').toString().trim();
-    let color = observacions !== ''
-        ? '#ef4444'
-        : (props.revisat
-            ? '#3b82f6'
-            : ({ 'Bo': '#22c55e', 'Regular': '#f59e0b', 'Dolent': '#ef4444' }[estat] || '#9ca3af'));
+    const color = getPointColor(props);
 
     const icon = L.divIcon({
         className: '',
@@ -1544,7 +1637,14 @@ function bindPopupPhotoLoader(m, keys) {
         }
     });
 }
-
+function upsertMarker(f) {
+    // Si el seu grup està marcat com a "Amagar", no es dibuixa (les dades es mantenen)
+    if (colorCfg.hidden[getPointKey(f.properties)]) {
+        removeMarkerFromMap(f.id);
+        return;
+    }
+    const { icon, html, keys } = buildMarkerParts(f);
+    // ... la resta igual
 function upsertMarker(f) {
     const { icon, html, keys } = buildMarkerParts(f);
     const latlng = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
@@ -1795,6 +1895,8 @@ function buildGeoJSONExport(features) {
             layer_name: layerName,
             custom_start_num: parseInt(localStorage.getItem('custom_start_num')) || 1,
             custom_fields: JSON.parse(JSON.stringify(customFields))
+            custom_fields: JSON.parse(JSON.stringify(customFields)),
+            color_cfg: JSON.parse(JSON.stringify(colorCfg))
         },
         features
     };
@@ -2486,8 +2588,12 @@ function applyAppConfig(data) {
     if (cfg.custom_start_num) {
         localStorage.setItem('custom_start_num', cfg.custom_start_num);
     }
-
+    if (cfg.color_cfg) {
+        colorCfg = cfg.color_cfg;
+        saveColorCfg();
+    }
     renderAdminCustomFields();
+    renderColorConfig();
     showNotification('✅ Camps de la capa carregats');
     return true;
 }
