@@ -2555,7 +2555,6 @@ async function importData(event) {
             const geojsonText = await geojsonFile.async("string");
             const data = JSON.parse(geojsonText);
             if (data.type !== 'FeatureCollection' || !data.features) throw new Error('Format GeoJSON invàlid');
-            applyAppConfig(data);
             if (!applyAppConfig(data)) detectAndAdaptFields(data.features);
             
             let importedCount = 0;
@@ -2657,7 +2656,6 @@ async function importData(event) {
             try {
                 const data = JSON.parse(e.target.result);
                 if (data.type !== 'FeatureCollection' || !data.features) throw new Error('No és un GeoJSON vàlid');
-                applyAppConfig(data);
                 if (!applyAppConfig(data)) detectAndAdaptFields(data.features);
                 
                 let importedCount = 0;
