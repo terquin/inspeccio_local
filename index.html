@@ -2066,7 +2066,7 @@ async function exportHtmlReport() {
             <div class="point-header">
                 <span class="point-id">#${props.FID}</span>
                 ${props.revisat ? '<span class="badge-blue">REVISAT</span>' : ''}
-                <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener"><span class="gm-screen">📍 Google Maps</span><span class="gm-print">${gmapsShort}</span></a>
+                <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener">📍 Google Maps</a>
                 <span class="point-coords">X: ${utm.x.toFixed(2)} m &nbsp; Y: ${utm.y.toFixed(2)} m</span>
             </div>
             ${fieldsHtml ? `<table class="fields-table">${fieldsHtml}</table>` : ''}
@@ -2603,6 +2603,12 @@ async function importData(event) {
 }
 
 // ── IMPORTAR CSV (sol o dins d'un ZIP amb fotos) ──────────────
+// Descodifica bytes com a UTF-8; si no és vàlid (CSV en ANSI/Excel), prova Windows-1252
+function decodeCsvBytes(buf) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+}
+
 async function importCSVorZipCSV(event) {
     const file = event.target.files[0];
     event.target.value = '';
@@ -2624,7 +2630,7 @@ async function importCSVorZipCSV(event) {
                 if (!isHidden && path.toLowerCase().endsWith('.csv')) csvEntry = entry;
             });
             if (!csvEntry) throw new Error('No s\'ha trobat cap fitxer CSV dins del ZIP');
-            csvText = await csvEntry.async('string');
+            csvText = decodeCsvBytes(await csvEntry.async('uint8array'));
 
             // Carrega totes les imatges del ZIP indexades per nom de fitxer
             const imgPromises = [];
@@ -2651,12 +2657,7 @@ async function importCSVorZipCSV(event) {
     // Cas 2: CSV directe
     } else if (file.name.toLowerCase().endsWith('.csv')) {
         showNotification('⏳ Llegint CSV...');
-        csvText = await new Promise((res, rej) => {
-            const r = new FileReader();
-            r.onload  = e => res(e.target.result);
-            r.onerror = () => rej(new Error('Error llegint fitxer'));
-            r.readAsText(file, 'UTF-8');
-        });
+        csvText = decodeCsvBytes(await file.arrayBuffer());
     } else {
         showNotification('❌ Selecciona un fitxer .csv o .zip', true);
         return;
@@ -2667,14 +2668,19 @@ async function importCSVorZipCSV(event) {
         // Elimina BOM si existeix
         if (csvText.charCodeAt(0) === 0xFEFF) csvText = csvText.slice(1);
 
-        const sep = csvText.split('\n')[0].includes(';') ? ';' : ',';
+        const headerLine = csvText.split('\n')[0];
+        const sep = (headerLine.split(';').length > headerLine.split(',').length) ? ';'
+                  : (headerLine.includes('\t') && !headerLine.includes(',') && !headerLine.includes(';') ? '\t' : ',');
 
         function parseCSVLine(line, sep) {
             const result = [];
             let cur = '', inQ = false;
             for (let i = 0; i < line.length; i++) {
                 const ch = line[i];
-                if (ch === '"') { inQ = !inQ; continue; }
+                if (ch === '"') {
+                    if (inQ && line[i + 1] === '"') { cur += '"'; i++; continue; }  // "" dins de cometes = una cometa
+                    inQ = !inQ; continue;
+                }
                 if (ch === sep && !inQ) { result.push(cur.trim()); cur = ''; continue; }
                 cur += ch;
             }
@@ -2682,14 +2688,40 @@ async function importCSVorZipCSV(event) {
             return result;
         }
 
-        const lines = csvText.split('\n').map(l => l.replace(/\r$/, '')).filter(l => l.trim() !== '');
+        // Separa registres respectant els salts de línia dins de camps entre cometes
+        const lines = [];
+        {
+            let cur = '', inQ = false;
+            for (let i = 0; i < csvText.length; i++) {
+                const ch = csvText[i];
+                if (ch === '"') inQ = !inQ;
+                if (ch === '\n' && !inQ) { lines.push(cur.replace(/\r$/, '')); cur = ''; continue; }
+                cur += ch;
+            }
+            if (cur.trim() !== '') lines.push(cur.replace(/\r$/, ''));
+        }
+        for (let i = lines.length - 1; i >= 0; i--) if (lines[i].trim() === '') lines.splice(i, 1);
         if (lines.length < 2) throw new Error('El CSV no té dades');
 
         const headers = parseCSVLine(lines[0], sep);
 
-        const iX = headers.findIndex(h => h.trim() === 'GA_COORDX');
-        const iY = headers.findIndex(h => h.trim() === 'GA_COORDY');
-        if (iX === -1 || iY === -1) throw new Error('No s\'han trobat GA_COORDX i GA_COORDY');
+        // Manera 1: columnes GA_COORDX / GA_COORDY
+        // Manera 2: una columna de geometria WKT (GEOM, GA_GEOM, WKT, the_geom...) amb "POINT (x y)"
+        const hasXY = headers.some(h => h.trim().toUpperCase() === 'GA_COORDX') &&
+                      headers.some(h => h.trim().toUpperCase() === 'GA_COORDY');
+        const geomHeader = headers.find(h => /^(ga_)?(geom|geometry|wkt)$|^the_geom$/i.test(h.trim()));
+        if (!hasXY && !geomHeader) {
+            throw new Error('No s\'han trobat GA_COORDX/GA_COORDY ni cap columna GEOM (POINT)');
+        }
+        const geomHeaderNames = headers
+            .filter(h => /^(ga_)?(geom|geometry|wkt)$|^the_geom$/i.test(h.trim()))
+            .map(h => h.trim());
+
+        function parseWktPoint(txt) {
+            const m = /POINT\s*(?:Z|M|ZM)?\s*\(\s*(-?[\d.,eE+-]+)\s+(-?[\d.,eE+-]+)/i.exec(txt || '');
+            if (!m) return null;
+            return { x: parseFloat(m[1].replace(',', '.')), y: parseFloat(m[2].replace(',', '.')) };
+        }
 
         let importedCount = 0;
         let fotosCount = 0;
@@ -2704,22 +2736,38 @@ async function importCSVorZipCSV(event) {
                 headers.forEach((h, idx) => {
                     const key = h.trim();
                     if (key && key !== '[NO_COLUMN]') {
-                        props[key] = (vals[idx] !== undefined ? vals[idx].trim() : '');
+                        props[key] = (vals[idx] !== undefined ? vals[idx].replace(/\s*[\r\n]+\s*/g, ' ').trim() : '');
                     }
                 });
 
-                const x = parseFloat((props['GA_COORDX'] || '').replace(',', '.'));
-                const y = parseFloat((props['GA_COORDY'] || '').replace(',', '.'));
+                // Coordenades: primer GA_COORDX/Y; si no hi són (o són buides), la columna GEOM (WKT)
+                let x = parseFloat((props['GA_COORDX'] || '').replace(',', '.'));
+                let y = parseFloat((props['GA_COORDY'] || '').replace(',', '.'));
+                if ((isNaN(x) || isNaN(y)) && geomHeader) {
+                    const pt = parseWktPoint(props[geomHeader.trim()] || props['GA_GEOM']);
+                    if (pt) { x = pt.x; y = pt.y; }
+                }
                 if (isNaN(x) || isNaN(y)) continue;
 
-                const wgs84 = utm31ToWgs84(x, y);
-                const fid   = props['id'] ? parseInt(props['id']) : (importedCount + 1);
+                // Si semblen graus (lon/lat WGS84) en lloc de metres UTM 31N, converteix a UTM
+                let wgs84;
+                if (Math.abs(x) <= 180 && Math.abs(y) <= 90) {
+                    wgs84 = { lon: x, lat: y };
+                    const utm = wgs84ToUtm31(x, y);
+                    x = utm.x; y = utm.y;
+                } else {
+                    wgs84 = utm31ToWgs84(x, y);
+                }
 
-                props['revisat']     = (props['revisat'] || '').toUpperCase() === 'T';
+                const fid = props['id'] ? parseInt(props['id'])
+                          : (props['FID'] ? parseInt(props['FID']) : (importedCount + 1));
+
+                props['revisat']     = /^(T|TRUE|1|SI|SÍ|S|X)$/i.test((props['revisat'] || '').trim());
                 props['FID']         = fid;
                 props['local_keys']  = [];
                 props['n_fotos']     = 0;
                 delete props['id'];
+                geomHeaderNames.forEach(g => { if (g !== 'GA_GEOM') delete props[g]; });  // evita camps duplicats (GEOM)
 
                 const featureId = Date.now().toString() + Math.floor(Math.random() * 10000);
 
