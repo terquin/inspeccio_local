@@ -571,12 +571,12 @@ function saveEditField(id) {
         if (colorCfg && colorCfg.field && colorCfg.field.toLowerCase() === oldLabel.toLowerCase()) {
             colorCfg.field = newName;
             saveColorCfg();
-            refreshMapMarkers();
         }
     }
 
     localStorage.setItem('custom_fields', JSON.stringify(customFields));
     renderAdminCustomFields();
+    refreshMapMarkers();   // actualitza els globus (popups) dels punts amb els noms nous
     showNotification('✅ Camp actualitzat');
 }
 
@@ -611,6 +611,7 @@ function addCustomField() {
     optInput.classList.add('hidden');
     typeInput.value = 'text';
     renderAdminCustomFields();
+    refreshMapMarkers();
     showNotification('✅ Camp afegit');
 }
 
@@ -619,6 +620,7 @@ function removeCustomField(id) {
     customFields = customFields.filter(cf => cf.id !== id);
     localStorage.setItem('custom_fields', JSON.stringify(customFields));
     renderAdminCustomFields();
+    refreshMapMarkers();
 }
 
 function renderDynamicFormFields(props = {}) {
