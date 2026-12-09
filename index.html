@@ -544,15 +544,35 @@ function saveEditField(id) {
     if (newType === 'select') cf.options = newOpts || 'Opció 1,Opció 2';
     else delete cf.options;
 
-    // Si el nom ha canviat, actualitza totes les propietats dels punts
+    // Si el nom ha canviat, passa els valors de tots els punts al nou nom
     if (oldLabel !== newName) {
         savedPoints.forEach(f => {
-            if (f.properties.hasOwnProperty(oldLabel)) {
-                f.properties[newName] = f.properties[oldLabel];
-                delete f.properties[oldLabel];
+            const props = f.properties;
+            // clau antiga i clau nova (sense distingir majúscules/minúscules)
+            const oldKey = Object.keys(props).find(k => k.toLowerCase() === oldLabel.toLowerCase());
+            const existingNewKey = Object.keys(props).find(k => k.toLowerCase() === newName.toLowerCase());
+            const oldVal = oldKey !== undefined ? props[oldKey] : undefined;
+            const hasOld = oldVal !== undefined && oldVal !== null && String(oldVal).trim() !== '';
+
+            if (oldKey !== undefined) delete props[oldKey];
+            if (existingNewKey !== undefined && existingNewKey !== oldKey) {
+                // ja hi havia un valor amb el nom nou (p. ex. importat d'un CSV): es manté,
+                // tret que estigui buit i el camp antic tingui dada
+                const curVal = props[existingNewKey];
+                const curEmpty = curVal === undefined || curVal === null || String(curVal).trim() === '';
+                if (curEmpty && hasOld) props[existingNewKey] = oldVal;
+            } else if (oldKey !== undefined) {
+                props[newName] = oldVal;
             }
         });
         localStorage.setItem('inspeccions_qgis', JSON.stringify(savedPoints));
+
+        // Si aquest camp definia el color dels punts, segueix-lo amb el nou nom
+        if (colorCfg && colorCfg.field && colorCfg.field.toLowerCase() === oldLabel.toLowerCase()) {
+            colorCfg.field = newName;
+            saveColorCfg();
+            refreshMapMarkers();
+        }
     }
 
     localStorage.setItem('custom_fields', JSON.stringify(customFields));
