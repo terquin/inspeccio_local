@@ -2135,6 +2135,7 @@ async function exportHtmlReport() {
         padding:3px 8px; font-size:11px; font-weight:bold; text-decoration:none; white-space:nowrap;
     }
     .gmaps-link:hover { background:#dbeafe; }
+    .gm-print { display:none; }
     .point-coords { margin-left:auto; font-family:monospace; font-size:12px; color:#6b7280; }
     .fields-table { width:100%; border-collapse:collapse; font-size:13px; margin-bottom:10px; }
     .fields-table td { padding:4px 6px; border-bottom:1px solid #f3f4f6; vertical-align:top; }
@@ -2172,6 +2173,9 @@ async function exportHtmlReport() {
         body { background:white; padding:0; }
         .control-bar, .no-print { display:none !important; }
         .point-card { box-shadow:none; border:1px solid #e5e7eb; border-left-width:6px; }
+        .gm-screen { display:none; }
+        .gm-print { display:inline; }
+        .gmaps-link { background:none; border:none; padding:0; color:#1d4ed8; text-decoration:underline; font-weight:normal; font-size:11px; white-space:normal; word-break:break-all; }
     }
 </style>
 </head>
@@ -2342,6 +2346,8 @@ async function exportInstallerChecklist() {
     for (const f of sorted) {
         const props = f.properties;
         const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${f.geometry.coordinates[1]},${f.geometry.coordinates[0]}`;
+        const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${f.geometry.coordinates[1]},${f.geometry.coordinates[0]}`;
+        const gmapsShort = `https://maps.google.com/?q=${f.geometry.coordinates[1].toFixed(6)},${f.geometry.coordinates[0].toFixed(6)}`;
 
         let fieldsHtml = '';
         customFields.forEach(cf => {
@@ -2361,7 +2367,7 @@ async function exportInstallerChecklist() {
         <div class="point-card" data-point-id="${f.id}" data-fid="${props.FID}">
             <div class="point-header">
                 <span class="point-id">#${props.FID}</span>
-                <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener">📍 Google Maps</a>
+                <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener"><span class="gm-screen">📍 Google Maps</span><span class="gm-print">${gmapsShort}</span></a>
             </div>
             ${fieldsHtml ? `<table class="fields-table">${fieldsHtml}</table>` : ''}
             <label class="revisat-toggle">
