@@ -254,9 +254,35 @@
         <button onclick="document.getElementById('import-file').click()" class="w-full bg-indigo-50 text-indigo-600 py-3 rounded-lg font-semibold flex items-center justify-center gap-2 border border-indigo-200 mt-2">
             <i data-lucide="folder-up"></i> Importar ZIP / GeoJSON
         </button>
-        <button onclick="document.getElementById('import-csv-file').click()" class="w-full bg-teal-50 text-teal-700 py-3 rounded-lg font-semibold flex items-center justify-center gap-2 border border-teal-200 mt-2">
-            <i data-lucide="table"></i> Importar CSV / ZIP amb CSV
-        </button>
+        <div class="flex gap-2 mt-2">
+            <button onclick="document.getElementById('import-csv-file').click()" class="flex-1 bg-teal-50 text-teal-700 py-3 rounded-lg font-semibold flex items-center justify-center gap-2 border border-teal-200">
+                <i data-lucide="table"></i> Importar CSV / ZIP amb CSV
+            </button>
+            <button onclick="toggleCsvHelp()" title="Com preparar el CSV" aria-label="Ajuda per importar CSV" class="w-12 shrink-0 bg-teal-600 text-white rounded-lg flex items-center justify-center shadow-sm">
+                <i data-lucide="info"></i>
+            </button>
+        </div>
+        <div id="csv-help" class="hidden mt-2 bg-teal-50 border border-teal-200 rounded-lg p-3 text-sm text-teal-900">
+            <div class="font-bold mb-1">Com importar punts del SIG amb el nom del carrer</div>
+            <p class="text-xs text-teal-800 mb-2">Els punts del SIG porten el <b>codi</b> del carrer. Perquè al programa surti el <b>nom</b>, cal preparar el CSV així:</p>
+            <ol class="list-decimal pl-5 space-y-1.5">
+                <li><b>Al SigMap</b>, crea un camp automàtic (de fórmula) amb aquesta consulta, posant el nom del camp on hi ha el codi de carrer:<br>
+                    <code class="block bg-white border border-teal-200 rounded p-1.5 mt-1 text-xs break-words select-all">select CARDESC from INF.NCL_CARRER_MANRESA2_V where CARCOD = [Nom del camp on és el codi de carrer]</code></li>
+                <li>Executa <b>"Recalcular camps automàtics"</b> perquè s'omplin els noms.</li>
+                <li><b>Exporta</b> la capa a <b>CSV</b>.</li>
+                <li><b>Obre el CSV amb Excel</b> i substitueix la columna del codi per la del nom del carrer (copia i enganxa els valors).</li>
+                <li><b>Desa-ho com a CSV</b> (si Excel ho ofereix, tria <i>CSV UTF-8</i> perquè no es perdin els accents).</li>
+                <li>Aquí, prem <b>"Importar CSV / ZIP amb CSV"</b> i tria el fitxer. Pots importar el CSV <b>sol</b> o dins d'un <b>ZIP amb les fotos</b>.</li>
+            </ol>
+            <div class="font-bold mt-3 mb-1">Perquè es carregui bé</div>
+            <ul class="list-disc pl-5 space-y-1 text-xs">
+                <li>Deixa la columna de <b>geometria</b> (<code>GEOM</code>, amb <code>POINT (x y)</code>) o les columnes <code>COORDX</code> / <code>COORDY</code>. Sense coordenades el punt no es pot situar al mapa i s'omet.</li>
+                <li>Si el nom d'una columna coincideix amb un camp del programa, <b>amb o sense el prefix <code>GA_</code></b> (per exemple <code>NOM_BLOC</code> o <code>GA_NOM_BLOC</code>), els valors s'hi col·loquen sols. Si no coincideix, el programa et proposarà crear-lo com a camp nou.</li>
+                <li>Columna <code>revisat</code>: <b>T</b> = revisat, <b>F</b> o buit = no revisat.</li>
+                <li>Excel pot espatllar els números de <code>COORDX</code> / <code>COORDY</code> (com <code>4.620.526.340.000</code>). No passa res si hi ha <code>GEOM</code>, que és la que es fa servir.</li>
+                <li>Per enllaçar fotos, el ZIP ha de contenir les imatges i el CSV les columnes <code>foto_url_1</code>, <code>foto_url_2</code>… amb el nom del fitxer.</li>
+            </ul>
+        </div>
         <input type="file" id="import-csv-file" accept=".csv,.zip,text/csv,application/zip" class="hidden" onchange="importCSVorZipCSV(event)">
         <button onclick="exportDiagnosticZip()" class="w-full bg-purple-50 text-purple-700 py-3 rounded-lg font-semibold flex items-center justify-center gap-2 border border-purple-200 mt-2">
             <i data-lucide="bug"></i> Descarregar diagnòstic d'errors
@@ -2878,6 +2904,11 @@ async function importCSVorZipCSV(event) {
         showNotification('❌ Error CSV: ' + (err.message || 'Desconegut'), true);
     }
 }
+function toggleCsvHelp() {
+    const box = document.getElementById('csv-help');
+    if (box) box.classList.toggle('hidden');
+}
+
 // ── ESBORRAR DADES ────────────────────────────────────────────
 function clearData() {
     if (!confirm('Segur? S\'esborraran tots els punts i fotos locals.')) return;
