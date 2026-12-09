@@ -2066,7 +2066,7 @@ async function exportHtmlReport() {
             <div class="point-header">
                 <span class="point-id">#${props.FID}</span>
                 ${props.revisat ? '<span class="badge-blue">REVISAT</span>' : ''}
-                <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener">📍 Google Maps</a>
+                <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener"><span class="gm-screen">📍 Google Maps</span><span class="gm-print">${gmapsShort}</span></a>
                 <span class="point-coords">X: ${utm.x.toFixed(2)} m &nbsp; Y: ${utm.y.toFixed(2)} m</span>
             </div>
             ${fieldsHtml ? `<table class="fields-table">${fieldsHtml}</table>` : ''}
