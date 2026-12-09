@@ -2034,6 +2034,7 @@ async function exportHtmlReport() {
         const props = f.properties;
         const utm = wgs84ToUtm31(f.geometry.coordinates[0], f.geometry.coordinates[1]);
         const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${f.geometry.coordinates[1]},${f.geometry.coordinates[0]}`;
+        const gmapsShort = `https://maps.google.com/?q=${f.geometry.coordinates[1].toFixed(6)},${f.geometry.coordinates[0].toFixed(6)}`;
         const borderColor = getPointColor(props);
 
 
@@ -2346,8 +2347,7 @@ async function exportInstallerChecklist() {
     for (const f of sorted) {
         const props = f.properties;
         const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${f.geometry.coordinates[1]},${f.geometry.coordinates[0]}`;
-        const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${f.geometry.coordinates[1]},${f.geometry.coordinates[0]}`;
-        const gmapsShort = `https://maps.google.com/?q=${f.geometry.coordinates[1].toFixed(6)},${f.geometry.coordinates[0].toFixed(6)}`;
+
 
         let fieldsHtml = '';
         customFields.forEach(cf => {
@@ -2367,7 +2367,7 @@ async function exportInstallerChecklist() {
         <div class="point-card" data-point-id="${f.id}" data-fid="${props.FID}">
             <div class="point-header">
                 <span class="point-id">#${props.FID}</span>
-                <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener"><span class="gm-screen">📍 Google Maps</span><span class="gm-print">${gmapsShort}</span></a>
+                <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener">📍 Google Maps</a>
             </div>
             ${fieldsHtml ? `<table class="fields-table">${fieldsHtml}</table>` : ''}
             <label class="revisat-toggle">
