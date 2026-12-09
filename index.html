@@ -2419,6 +2419,13 @@ function detectAndAdaptFields(features) {
 }
    
     
+// Interpreta el valor de "revisat": T/TRUE/VERDADER/1/SÍ... = true; F/FALSE/FALS/0 o buit = false
+function parseRevisat(v) {
+    if (v === true) return true;
+    if (v === false || v === null || v === undefined) return false;
+    return /^(T|TRUE|VERDADER|VERDADERO|V|1|SI|SÍ|S|YES|Y|X)$/i.test(String(v).trim());
+}
+
 // ── IMPORTAR ZIP / GEOJSON O ARXIUS SOLTS ──────────────────────────
 async function importData(event) {
     const files = Array.from(event.target.files);
@@ -2450,6 +2457,7 @@ async function importData(event) {
             for (let f of data.features) {
                 try {
                     if (!f.properties) f.properties = {};
+                    f.properties.revisat = parseRevisat(f.properties.revisat);
                     if (f.properties.num_punt !== undefined) {
                         f.properties.FID = f.properties.num_punt;
                         delete f.properties.num_punt;
@@ -2551,6 +2559,7 @@ async function importData(event) {
                 for (let f of data.features) {
                     try {
                         if (!f.properties) f.properties = {};
+                    f.properties.revisat = parseRevisat(f.properties.revisat);
                         if (f.properties.num_punt !== undefined) {
                             f.properties.FID = f.properties.num_punt;
                             delete f.properties.num_punt;
@@ -2803,7 +2812,7 @@ async function importCSVorZipCSV(event) {
                 const fid = props['id'] ? parseInt(props['id'])
                           : (props['FID'] ? parseInt(props['FID']) : (importedCount + 1));
 
-                props['revisat']     = /^(T|TRUE|1|SI|SÍ|S|X)$/i.test((props['revisat'] || '').trim());
+                props['revisat']     = parseRevisat(props['revisat']);
                 props['FID']         = fid;
                 props['local_keys']  = [];
                 props['n_fotos']     = 0;
