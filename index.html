@@ -2727,14 +2727,31 @@ async function importCSVorZipCSV(event) {
 
         const headers = parseCSVLine(lines[0], sep);
 
-        // Manera 1: columnes GA_COORDX / GA_COORDY
+        // Manera 1: columnes COORDX / COORDY (amb o sense prefix GA_)
         // Manera 2: una columna de geometria WKT (GEOM, GA_GEOM, WKT, the_geom...) amb "POINT (x y)"
-        const hasXY = headers.some(h => h.trim().toUpperCase() === 'GA_COORDX') &&
-                      headers.some(h => h.trim().toUpperCase() === 'GA_COORDY');
+        const cxHeader = headers.find(h => /^(ga_)?coordx$/i.test(h.trim()));
+        const cyHeader = headers.find(h => /^(ga_)?coordy$/i.test(h.trim()));
+        const hasXY = !!(cxHeader && cyHeader);
         const geomHeader = headers.find(h => /^(ga_)?(geom|geometry|wkt)$|^the_geom$/i.test(h.trim()));
         if (!hasXY && !geomHeader) {
-            throw new Error('No s\'han trobat GA_COORDX/GA_COORDY ni cap columna GEOM (POINT)');
+            throw new Error('No s\'han trobat COORDX/COORDY ni cap columna GEOM (POINT)');
         }
+
+        // Àlies: una columna "NOM_BLOC" s'enllaça amb el camp "GA_NOM_BLOC" de l'app (i a l'inrevés),
+        // sense distingir majúscules/minúscules, perquè els valors cauen als camps existents
+        const specialHeader = h => /^(ga_)?(coord[xy]|geom|geometry|wkt)$|^the_geom$|^(id|fid|revisat|n_fotos|data_hora|data|hora|local_keys|num_punt)$|^foto_url_/i.test(h);
+        const labelByLower = {};
+        customFields.forEach(cf => { labelByLower[cf.label.toLowerCase()] = cf.label; });
+        const headerLowerSet = new Set(headers.map(h => h.trim().toLowerCase()));
+        const headerAlias = {};
+        headers.forEach(h => {
+            const k = h.trim(), low = k.toLowerCase();
+            if (!k || specialHeader(k)) return;
+            if (labelByLower[low]) { if (labelByLower[low] !== k) headerAlias[k] = labelByLower[low]; return; }
+            const cand = low.startsWith('ga_') ? low.slice(3) : 'ga_' + low;
+            if (labelByLower[cand] && !headerLowerSet.has(cand)) headerAlias[k] = labelByLower[cand];
+        });
+        const parseCoord = t => /^-?\d+(?:[.,]\d+)?$/.test((t || '').trim()) ? parseFloat(t.trim().replace(',', '.')) : NaN;
         const geomHeaderNames = headers
             .filter(h => /^(ga_)?(geom|geometry|wkt)$|^the_geom$/i.test(h.trim()))
             .map(h => h.trim());
@@ -2747,6 +2764,7 @@ async function importCSVorZipCSV(event) {
 
         let importedCount = 0;
         let fotosCount = 0;
+        const skippedNoCoords = [];   // files sense cap coordenada (no es poden situar al mapa)
         const features = [];
 
         for (let li = 1; li < lines.length; li++) {
@@ -2756,20 +2774,21 @@ async function importCSVorZipCSV(event) {
 
                 const props = {};
                 headers.forEach((h, idx) => {
-                    const key = h.trim();
-                    if (key && key !== '[NO_COLUMN]') {
+                    const rawKey = h.trim();
+                    if (rawKey && rawKey !== '[NO_COLUMN]') {
+                        const key = headerAlias[rawKey] || rawKey;
                         props[key] = (vals[idx] !== undefined ? vals[idx].replace(/\s*[\r\n]+\s*/g, ' ').trim() : '');
                     }
                 });
 
                 // Coordenades: primer GA_COORDX/Y; si no hi són (o són buides), la columna GEOM (WKT)
-                let x = parseFloat((props['GA_COORDX'] || '').replace(',', '.'));
-                let y = parseFloat((props['GA_COORDY'] || '').replace(',', '.'));
+                let x = hasXY ? parseCoord(props[cxHeader.trim()]) : NaN;
+                let y = hasXY ? parseCoord(props[cyHeader.trim()]) : NaN;
                 if ((isNaN(x) || isNaN(y)) && geomHeader) {
                     const pt = parseWktPoint(props[geomHeader.trim()] || props['GA_GEOM']);
                     if (pt) { x = pt.x; y = pt.y; }
                 }
-                if (isNaN(x) || isNaN(y)) continue;
+                if (isNaN(x) || isNaN(y)) { skippedNoCoords.push(props['id'] || props['FID'] || ('línia ' + (li + 1))); continue; }
 
                 // Si semblen graus (lon/lat WGS84) en lloc de metres UTM 31N, converteix a UTM
                 let wgs84;
@@ -2790,6 +2809,7 @@ async function importCSVorZipCSV(event) {
                 props['n_fotos']     = 0;
                 delete props['id'];
                 geomHeaderNames.forEach(g => { if (g !== 'GA_GEOM') delete props[g]; });  // evita camps duplicats (GEOM)
+                [cxHeader, cyHeader].forEach(c => { if (c) delete props[c.trim()]; });      // COORDX/COORDY no són camps del formulari
 
                 const featureId = Date.now().toString() + Math.floor(Math.random() * 10000);
 
@@ -2839,7 +2859,10 @@ async function importCSVorZipCSV(event) {
         closeAllPanels();
 
         const fotoMsg = fotosCount > 0 ? ` i ${fotosCount} foto(es) enllaçades` : ' (sense fotos — importa un ZIP amb les fotos per enllaçar-les)';
-        showNotification(`✅ ${importedCount} punts importats${fotoMsg}`);
+        const skipMsg = skippedNoCoords.length
+            ? ` ⚠️ ${skippedNoCoords.length} fila(es) sense coordenades omeses (id: ${skippedNoCoords.slice(0, 10).join(', ')}${skippedNoCoords.length > 10 ? '…' : ''})`
+            : '';
+        showNotification(`✅ ${importedCount} punts importats${fotoMsg}${skipMsg}`);
 
     } catch (err) {
         console.error('Error important CSV:', err);
